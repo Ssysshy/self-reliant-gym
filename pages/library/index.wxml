@@ -49,7 +49,14 @@
       </block>
     </scroll-view>
 
-    <scroll-view class="main" scroll-y scroll-top="{{ scrollTop }}" show-scrollbar="{{ false }}">
+    <scroll-view
+      class="main"
+      scroll-y
+      scroll-top="{{ scrollTop }}"
+      show-scrollbar="{{ false }}"
+      lower-threshold="120"
+      bindscrolltolower="more"
+    >
       <view class="list">
         <view
           wx:for="{{ rows }}"
@@ -63,6 +70,7 @@
             class="ex-thumb"
             src="{{ item.ImageURL }}"
             mode="aspectFit"
+            lazy-load
           />
           <view wx:else class="ex-thumb placeholder">{{ item.Muscle }}</view>
           <view class="ex-body">
@@ -77,6 +85,7 @@
         <view wx:if="{{ !rows.length }}" class="empty">
           {{ query ? "没有匹配的动作，换个词试试。" : "这个分类下还没有动作。" }}
         </view>
+        <view wx:if="{{ hasMore }}" class="more">上滑加载更多</view>
       </view>
     </scroll-view>
   </view>

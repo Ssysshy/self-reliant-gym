@@ -215,3 +215,10 @@
   font-size: 26rpx;
   text-align: center;
 }
+/* 分批渲染的触底提示：还有下一批时给一句，避免用户以为列表到头了 */
+.more {
+  padding: 32rpx 4rpx 48rpx;
+  color: #bbb;
+  font-size: 24rpx;
+  text-align: center;
+}

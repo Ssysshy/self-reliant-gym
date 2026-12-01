@@ -3,6 +3,10 @@ const { img } = require("../../utils/image");
 
 // 顶部器材筛选的第一项，代表不过滤
 const ALL = "全部";
+// 一次往列表里塞多少条。这个数字同时也是这一批要发的缩略图数量：
+// 动作库全量一次性铺开，进页面就会同时发起几百个 image 请求，
+// CDN 的频次控制会挡掉一部分，表现就是零星几个缩略图空着。
+const PAGE = 10;
 
 Page({
   data: {
@@ -13,6 +17,7 @@ Page({
     nav: [],
     sel: "",
     rows: [],
+    hasMore: false,
     scrollTop: 0,
     bodyHeight: 0,
   },
@@ -109,13 +114,27 @@ Page({
       if (cat !== ALL && x.Category !== cat) return false;
       return !kw || [x.Name, x.SubMuscle, x.Category, x.Equipment].join(" ").includes(kw);
     });
-    // 换分类要回到顶部，否则上一组滚到一半的位置会留在新列表上。
-    // scroll-top 值相同不会触发滚动，所以在 0/1 之间来回切。
-    // 缩略图的完整地址在这里一次拼好，this.all 保留后端原值，筛选仍按原始数据算
+    // 缩略图的完整地址在这里一次拼好，this.all 保留后端原值，筛选仍按原始数据算。
+    // 整份筛选结果先存在实例上，真正渲染多少条交给 render() 分批放出去。
+    this.filtered = rows.map((x) => ({ ...x, ImageURL: img(x.ImageURL) }));
+    this.render(true);
+  },
+  // reset 为真：从头开始计数，并把列表滚回顶部（换分类/换筛选必须这样，
+  // 否则上一组滚到一半的位置会留在新列表上）。
+  // reset 为假：触底追加一批。
+  render(reset) {
+    const total = (this.filtered || []).length;
+    const shown = Math.min(reset ? PAGE : (this.shown || 0) + PAGE, total);
+    this.shown = shown;
     this.setData({
-      rows: rows.map((x) => ({ ...x, ImageURL: img(x.ImageURL) })),
-      scrollTop: this.data.scrollTop === 0 ? 1 : 0,
+      rows: (this.filtered || []).slice(0, shown),
+      hasMore: shown < total,
+      // scroll-top 值相同不会触发滚动，所以在 0/1 之间来回切
+      scrollTop: reset ? (this.data.scrollTop === 0 ? 1 : 0) : this.data.scrollTop,
     });
+  },
+  more() {
+    if ((this.shown || 0) < (this.filtered || []).length) this.render(false);
   },
   search(e) {
     this.setData({ query: e.detail.value });
