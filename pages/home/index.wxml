@@ -15,13 +15,13 @@
     </view>
     <text class="arrow">›</text>
   </view>
-  <!-- 健身搭子：右下角固定展示，点一下只在上方冒台词，人物本身不动 -->
+  <!-- 健身搭子：钉在屏幕右下角，点一下只在上方冒台词，人物本身不动。
+       气泡放在 .buddy 里（绝对定位跟着人物走），从人物左侧的空白里往右伸，
+       不压入口卡片；.buddy 给了 z-index: 0，卡片抬到 1，小屏上人物顶到卡也只会藏到卡后面 -->
   <view wx:if="{{ buddy }}" class="buddy" bindtap="talk">
     <image class="buddy-img" src="{{ buddy.ImageURL }}" mode="aspectFill" />
+    <view wx:if="{{ line }}" class="bubble">{{ line }}</view>
   </view>
-  <!-- 气泡是独立一层，不放进 .buddy：父元素的 z-index 会形成层叠上下文，
-       气泡再高也跳不出 3，盖不住选模板弹窗（5）和鼓励弹窗（9） -->
-  <view wx:if="{{ line }}" class="bubble" bindtap="talk">{{ line }}</view>
 </view>
 <view wx:if="{{ stage }}" class="mask">
   <view class="sheet">

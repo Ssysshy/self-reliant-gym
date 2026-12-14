@@ -7,7 +7,58 @@ interface UserProfile {
   PlanLimit?: number;
 }
 
+// 拍照识器材的次数状态：非会员 Limit=3（体验），会员 Limit=30（每天）
+export interface GearQuota {
+  Member: boolean;
+  Limit: number;
+  // 会员每日额度：非会员也会下发，用来拼「开通会员每天 N 次」的文案
+  MemberLimit: number;
+  Used: number;
+  Remaining: number;
+}
+
+// 一条「这台器材能练」的动作。Source=library 时 ID 可进动作详情；
+// Source=model 是模型补充的建议，ID 为 0。
+export interface GearExercise {
+  ID: number;
+  Name: string;
+  Muscle: string;
+  SubMuscle: string;
+  Category: string;
+  Equipment: string;
+  ImageURL: string;
+  Source: "library" | "model";
+  Sets: string;
+  Tip: string;
+}
+
+export interface GearAdvice {
+  Name: string;
+  Aliases: string[];
+  Category: string;
+  Confidence: number;
+  Summary: string;
+  Muscles: string[];
+  Steps: string[];
+  Tips: string[];
+  Mistakes: string[];
+  Alternatives: string[];
+  Exercises?: GearExercise[];
+  // Cached / Quota / HistoryID 只有识别接口返回，历史记录复用其余字段
+  Cached?: boolean;
+  Quota?: GearQuota;
+  HistoryID?: number;
+}
+
+// 历史记录比识别结果多一个 ID 和创建时间，正文结构完全一样
+export interface GearHistoryItem extends GearAdvice {
+  ID: number;
+  CreatedAt: string;
+}
+
 class RequestError extends Error {
+  // 次数用完（429）时后端会带上当前配额，页面据此决定要不要弹开通会员
+  quota?: GearQuota;
   constructor(message: string, readonly status: number) {
     super(message);
   }
@@ -155,4 +206,58 @@ async function loadExercises(): Promise<Exercise[]> {
 
 export function report(err: {message?: string; errMsg?: string}): void {
   wx.showToast({title: err.message || err.errMsg || '操作失败', icon: 'none'});
+}
+
+// 拍照识别走 multipart，wx.uploadFile 复用不了 request()（那层只包了 wx.request）。
+// 401 仍走同一套静默重登，只重试一次：换完 token 还失败就是真登不上。
+function sendGear(filePath: string, token: string): Promise<{statusCode: number; data: string}> {
+  return new Promise((resolve, reject) => {
+    wx.uploadFile({
+      url: base() + '/gear/recognize',
+      filePath,
+      name: 'image',
+      header: {Authorization: 'Bearer ' + token},
+      success(res) {
+        resolve({statusCode: res.statusCode, data: typeof res.data === 'string' ? res.data : ''});
+      },
+      fail() {
+        reject(new RequestError('网络连接失败', 0));
+      },
+    });
+  });
+}
+
+export async function recognizeGear(filePath: string): Promise<GearAdvice> {
+  let token = (wx.getStorageSync('token') as string) || '';
+  let res = await sendGear(filePath, token);
+  if (res.statusCode === 401) {
+    await relogin();
+    token = (wx.getStorageSync('token') as string) || '';
+    res = await sendGear(filePath, token);
+  }
+  let body: (GearAdvice & {error?: string}) | null = null;
+  try {
+    body = JSON.parse(res.data) as GearAdvice & {error?: string};
+  } catch (e) {
+    body = null;
+  }
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    const err = new RequestError(body?.error || '识别失败，请重试', res.statusCode);
+    err.quota = body?.Quota;
+    throw err;
+  }
+  return body as GearAdvice;
+}
+
+export function gearQuota(): Promise<GearQuota> {
+  return request<GearQuota>('/gear/quota');
+}
+
+export function gearHistory(): Promise<{Items: GearHistoryItem[]}> {
+  return request<{Items: GearHistoryItem[]}>('/gear/history');
+}
+
+// 只改展示名，不重新识别，也不扣次数
+export function renameGearHistory(id: number, name: string): Promise<{ID: number; Name: string}> {
+  return request<{ID: number; Name: string}>('/gear/history/' + id, 'PUT', {Name: name});
 }

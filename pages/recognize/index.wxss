@@ -1,0 +1,480 @@
+/* 拍照识器材：沿用动作详情页的排版语言——白底、灰标签、黑标题 */
+.page {
+  padding: 40rpx 40rpx 80rpx;
+}
+
+.hero {
+  padding: 8rpx 0 4rpx;
+}
+.hero-title {
+  font-size: 46rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.hero-sub {
+  margin-top: 12rpx;
+  color: #777;
+  font-size: 27rpx;
+  line-height: 1.65;
+}
+.quota {
+  display: inline-block;
+  margin-top: 20rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: #f4f4f2;
+  color: #666;
+  font-size: 23rpx;
+}
+.quota.empty {
+  background: #fbf2f2;
+  color: #a04a4a;
+}
+
+/* 空状态就是那个大按钮：整块虚线区域可点，比小按钮好按 */
+.shot {
+  margin-top: 30rpx;
+  padding: 70rpx 24rpx;
+  border: 2rpx dashed #d8d8d4;
+  border-radius: 28rpx;
+  text-align: center;
+}
+.shot-icon {
+  font-size: 66rpx;
+  line-height: 1;
+  color: #191919;
+}
+.shot-title {
+  margin-top: 22rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.shot-sub {
+  margin-top: 10rpx;
+  color: #999;
+  font-size: 24rpx;
+}
+
+.preview {
+  margin-top: 26rpx;
+  border-radius: 24rpx;
+  overflow: hidden;
+  background: #f6f6f4;
+}
+.preview-img {
+  display: block;
+  width: 100%;
+  height: 380rpx;
+}
+
+.loading {
+  padding: 44rpx 0 12rpx;
+  text-align: center;
+}
+.spinner {
+  width: 44rpx;
+  height: 44rpx;
+  margin: 0 auto;
+  border: 4rpx solid #eee;
+  border-top-color: #191919;
+  border-radius: 50%;
+  animation: gear-spin 0.8s linear infinite;
+}
+@keyframes gear-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.loading-title {
+  margin-top: 20rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.loading-sub {
+  margin-top: 8rpx;
+  color: #999;
+  font-size: 24rpx;
+}
+
+.error {
+  margin-top: 26rpx;
+  padding: 28rpx;
+  border: 2rpx solid #f0dede;
+  border-radius: 20rpx;
+  background: #fdf6f6;
+}
+.error-text {
+  color: #a04a4a;
+  font-size: 27rpx;
+  line-height: 1.6;
+}
+
+.card {
+  margin-top: 30rpx;
+  padding: 30rpx;
+  border: 2rpx solid #e4e4e1;
+  border-radius: 24rpx;
+  background: #fff;
+}
+/* 结果页留一张缩略图，用户能对照是不是自己拍的那台 */
+.result-img {
+  display: block;
+  width: 100%;
+  height: 320rpx;
+  margin-top: 26rpx;
+  border-radius: 24rpx;
+  background: #f6f6f4;
+}
+.r-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+.r-name {
+  flex: 1;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* 改名是低频操作，做成弱化的文字按钮，不跟「再拍一张」抢注意力 */
+.r-rename {
+  flex: none;
+  margin-top: 10rpx;
+  padding: 4rpx 0;
+  color: #666;
+  font-size: 24rpx;
+  border-bottom: 1rpx solid #ccc;
+}
+.r-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 40rpx;
+  padding: 0 16rpx;
+  border-radius: 10rpx;
+  background: #f4f4f2;
+  color: #8c8c88;
+  font-size: 23rpx;
+  line-height: 1;
+}
+.alias {
+  margin-top: 14rpx;
+  color: #999;
+  font-size: 24rpx;
+}
+.summary {
+  margin-top: 18rpx;
+  color: #333;
+  font-size: 29rpx;
+  line-height: 1.7;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+.chip {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: #191919;
+  color: #fff;
+  font-size: 22rpx;
+}
+
+/* 「这台器械能练」：库内动作实心点、可点进详情；模型补充空心点并带「补充」标签 */
+.ex-list {
+  border: 2rpx solid #e4e4e1;
+  border-radius: 20rpx;
+  overflow: hidden;
+  background: #fff;
+}
+.ex-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 22rpx 24rpx;
+  border-bottom: 1rpx solid #f0f0ee;
+}
+.ex-row:last-child {
+  border-bottom: 0;
+}
+.ex-dot {
+  flex: none;
+  width: 14rpx;
+  height: 14rpx;
+  margin-top: 12rpx;
+  border-radius: 50%;
+  background: #191919;
+}
+.ex-dot.model {
+  background: transparent;
+  border: 3rpx solid #c9a45c;
+}
+.ex-main {
+  flex: 1;
+  min-width: 0;
+}
+.ex-title {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.ex-name {
+  color: #191919;
+  font-size: 29rpx;
+  font-weight: 500;
+}
+.ex-tag {
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: #fbf3e2;
+  color: #96702f;
+  font-size: 20rpx;
+  line-height: 1.5;
+}
+.ex-meta {
+  margin-top: 6rpx;
+  color: #999;
+  font-size: 23rpx;
+}
+.ex-tip {
+  margin-top: 6rpx;
+  color: #777;
+  font-size: 24rpx;
+  line-height: 1.55;
+}
+.ex-chev {
+  flex: none;
+  margin-top: 4rpx;
+  color: #c8c8c4;
+  font-size: 30rpx;
+  line-height: 1;
+}
+.ex-note {
+  margin-top: 12rpx;
+  color: #aaa;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+/* 低置信度提示：暖黄底，不抢正文 */
+.notice {
+  margin-top: 20rpx;
+  padding: 22rpx 24rpx;
+  border-radius: 18rpx;
+  background: #fbf7ec;
+  color: #8a6a2f;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+.notice-sub {
+  margin-top: 8rpx;
+  color: #a1844f;
+  font-size: 24rpx;
+}
+
+.block {
+  margin-top: 34rpx;
+}
+.block-label {
+  color: #999;
+  font-size: 24rpx;
+  margin-bottom: 12rpx;
+}
+
+/* 步骤用序号圆点，比纯文字更像「照着做」 */
+.step {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 14rpx;
+}
+.step-no {
+  flex: none;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: #191919;
+  color: #fff;
+  font-size: 22rpx;
+  line-height: 40rpx;
+  text-align: center;
+}
+.step-text {
+  flex: 1;
+  padding-top: 2rpx;
+  color: #333;
+  font-size: 29rpx;
+  line-height: 1.6;
+}
+
+.point {
+  position: relative;
+  padding-left: 26rpx;
+  margin-bottom: 10rpx;
+  color: #333;
+  font-size: 28rpx;
+  line-height: 1.65;
+}
+.point::before {
+  content: "";
+  position: absolute;
+  left: 6rpx;
+  top: 16rpx;
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: #c8c8c4;
+}
+.point.mistake::before {
+  background: #d9a3a3;
+}
+
+.btn {
+  width: 100%;
+  height: 92rpx;
+  margin-top: 34rpx;
+  padding: 0;
+  line-height: 92rpx;
+  border-radius: 22rpx;
+  background: #191919;
+  color: #fff;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+.btn::after {
+  border: none;
+}
+.btn.ghost {
+  margin-top: 16rpx;
+  background: #fff;
+  color: #191919;
+  border: 2rpx solid #191919;
+  line-height: 88rpx;
+}
+
+.link {
+  margin-top: 10rpx;
+  padding: 18rpx 0;
+  text-align: center;
+  color: #666;
+  font-size: 26rpx;
+}
+
+/* 最近识别：一次只展开一条，展开后直接看步骤，不用再跳页 */
+.history {
+  margin-top: 44rpx;
+}
+.history-head {
+  margin-bottom: 14rpx;
+  color: #999;
+  font-size: 24rpx;
+}
+.h-list {
+  border: 2rpx solid #e4e4e1;
+  border-radius: 24rpx;
+  overflow: hidden;
+  background: #fff;
+}
+.h-item {
+  border-bottom: 1rpx solid #f0f0ee;
+}
+.h-item:last-child {
+  border-bottom: 0;
+}
+.h-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 26rpx;
+}
+.h-main {
+  flex: 1;
+  min-width: 0;
+}
+.h-name {
+  font-size: 30rpx;
+  font-weight: 500;
+}
+.h-meta {
+  margin-top: 6rpx;
+  color: #999;
+  font-size: 23rpx;
+}
+.h-chev {
+  color: #c8c8c4;
+  font-size: 32rpx;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.h-item.open .h-chev {
+  transform: rotate(90deg);
+}
+.h-body {
+  padding: 4rpx 26rpx 26rpx;
+  border-top: 1rpx solid #f7f7f5;
+}
+.h-summary {
+  margin-top: 18rpx;
+  color: #333;
+  font-size: 27rpx;
+  line-height: 1.7;
+}
+.h-step {
+  display: flex;
+  gap: 8rpx;
+  margin-top: 8rpx;
+  color: #333;
+  font-size: 27rpx;
+  line-height: 1.6;
+}
+.h-step-no {
+  flex: none;
+}
+.h-step-text {
+  flex: 1;
+}
+.h-ex-list {
+  margin-top: 6rpx;
+}
+.h-ex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10rpx;
+  padding: 8rpx 0;
+}
+.h-ex-name {
+  color: #333;
+  font-size: 27rpx;
+}
+.h-ex-meta {
+  color: #999;
+  font-size: 22rpx;
+}
+.block.tight {
+  margin-top: 22rpx;
+}
+.h-actions {
+  margin-top: 20rpx;
+}
+.h-rename {
+  display: inline-block;
+  padding: 8rpx 24rpx;
+  border: 2rpx solid #d8d8d4;
+  border-radius: 999rpx;
+  color: #555;
+  font-size: 24rpx;
+}
+
+.foot {
+  margin-top: 28rpx;
+  color: #aaa;
+  font-size: 22rpx;
+  line-height: 1.6;
+}

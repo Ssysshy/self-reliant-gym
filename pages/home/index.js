@@ -6,6 +6,7 @@ const { load: getBuddy } = require("../../utils/buddy");
 // 页面本身不用动：pages/library 是靠 kind 参数区分动作库/器材库的。
 const HOME_ENTRIES = [
   { label: "动作库", icon: "◎", desc: "了解动作与目标肌群", on: true },
+  { label: "拍照识器材", icon: "◈", desc: "拍一下，看懂器材怎么用", on: true },
   { label: "器材库", icon: "◇", desc: "找到器材的使用方法", on: false },
   { label: "训练计划", icon: "▤", desc: "安排每周的训练", on: true },
   { label: "记录与账户", icon: "◍", desc: "回看记录与会员", on: true },
@@ -202,6 +203,10 @@ Page({
     this.busy = true;
     try {
       const kind = e.currentTarget.dataset.kind;
+      if (kind === "拍照识器材") {
+        wx.navigateTo({ url: "/pages/recognize/index" });
+        return;
+      }
       if (kind === "动作库" || kind === "器材库") {
         wx.navigateTo({ url: "/pages/library/index?kind=" + kind });
         return;

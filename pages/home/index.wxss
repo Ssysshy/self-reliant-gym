@@ -11,39 +11,56 @@
   color: #aaa;
 }
 
-/* 首页右下角的健身搭子：固定 518×691（原来 432×576 的 1.2 倍，3:4 不变），
-   右下角贴边（不留白边），别跟着页面滚。
-   多留一截底部内边距，最后一张卡片才能滚到搭子上方，不会被挡住（691 + 约 77 的余量）。 */
+/* 首页的竖向呼吸收一档（只在本页覆盖全局原子）：
+   右下角要站一个 646rpx 高的人物，脑袋必须落在最后一张卡片的下沿，
+   屏高减去卡片底边就是人物能用的高度——把标题、副标题和卡片之间的空隙各收一点，
+   卡片底边从约 891 上提到约 789，正好把这 100rpx 让给人物（518→484 宽，原尺寸的 93%）。 */
 .page {
-  padding-bottom: 768rpx;
+  padding-top: 32rpx;
 }
+.title {
+  margin: 16rpx 0 12rpx;
+}
+.sub {
+  margin-bottom: 28rpx;
+}
+.card {
+  /* 抬一层：小屏上人物万一顶到卡，也只是人物藏到卡片后面，不会反过来盖住入口 */
+  position: relative;
+  z-index: 1;
+  margin: 12rpx 0;
+  padding: 24rpx;
+}
+
+/* 首页右下角的健身搭子：固定在屏幕右下角（原来 518×691，现按等比缩到 484×646）。
+   为什么不能按原尺寸站：卡片底边约 789rpx，人物从屏幕底往上站 691rpx 会把脑袋顶进
+   「记录与账户」那张卡里；把卡片压在人物身上，脑袋就整块被卡片吃掉，看着像无头。
+   缩到 646 高之后头顶正好落在卡片下沿，整个人从头到脚都在屏内、不被裁。 */
 .buddy {
   position: fixed;
   right: 0;
   bottom: 0;
-  width: 518rpx;
-  height: 691rpx;
-  z-index: 3;
+  width: 484rpx;
+  height: 646rpx;
+  z-index: 0;
 }
 .buddy-img {
   display: block;
-  width: 518rpx;
-  height: 691rpx;
+  width: 484rpx;
+  height: 646rpx;
 }
 
-/* 台词气泡：贴在人物左上方，底边在图片顶上 22rpx（同样按 1.2 倍放大）。
-   白底黑框黑字 + 一层投影，白底压在白页面上才不会糊成一片。
-   层级给到最高，压在鼓励弹窗（9）和新手引导（5）之上。 */
+/* 台词气泡：不悬在脑袋上方（那儿一定是卡片），改放在人物左侧的空白里，
+   尾巴从右边缘伸出去指脸。顶边比人物头顶低 8rpx。
+   右边缘收在屏宽 420：再往右（446 宽那版到 500）就整块切进人物左颊了；
+   420 正好停在脸的左沿之外，尾巴尖 434 只探到脸颊边、不压脸。
+   right 是从 .buddy 的右边缘算的，而 .buddy 的右边缘就是屏幕右边缘，
+   所以气泡右边缘恒定落在屏宽 420 处，和人物的缩放无关。 */
 .bubble {
-  position: fixed;
-  /* 比图片左边缘（518rpx）再往右 204rpx，靠近人物脑袋又不压到脸 */
-  right: 314rpx;
-  bottom: 713rpx;
-  z-index: 9999;
-  /* 宽度不跟着放大：再宽就顶到屏幕左边了，长句会折行。
-     屏宽 750 - 314 = 436 是上限，留 36rpx 边距，收到 400 */
-  max-width: 400rpx;
-  min-width: 168rpx;
+  position: absolute;
+  top: 8rpx;
+  right: 330rpx;
+  width: 366rpx;
   padding: 22rpx 26rpx;
   background: #fff;
   color: #191919;
@@ -55,28 +72,30 @@
   box-sizing: border-box;
   /* 白底压在白页面上容易糊成一片，加一层投影托起来。
      用 drop-shadow 而不是 box-shadow：影子跟「气泡 + 尾巴」的外轮廓走，
-     不会在气泡底边压出一条横线穿过尾巴 */
+     不会在气泡边缘压出一条横线穿过尾巴 */
   -webkit-filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.12));
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.12));
   animation: bubble-in 0.16s ease-out;
 }
-/* 尾巴两层：黑色描边三角在下，白色内三角压上去 2rpx 盖住气泡底边线，
-   这样尖角也是黑框白心，和气泡本体连成一体 */
+/* 尾巴两层：黑色描边三角在下，白色内三角压上去 2rpx 盖住气泡的右边线，
+   这样尖角也是黑框白心，和气泡本体连成一体。
+   中线在气泡顶边往下一 74rpx（= 60 + 半个三角高 14），正对人物脑袋那一截 */
 .bubble::before {
   content: "";
   position: absolute;
-  right: 31rpx;
-  top: 100%;
+  left: 100%;
+  top: 60rpx;
   border: 14rpx solid transparent;
-  border-top-color: #191919;
+  border-left-color: #191919;
 }
 .bubble::after {
   content: "";
   position: absolute;
-  right: 33rpx;
-  top: calc(100% - 2rpx);
+  left: 100%;
+  margin-left: -2rpx;
+  top: 62rpx;
   border: 12rpx solid transparent;
-  border-top-color: #fff;
+  border-left-color: #fff;
 }
 @keyframes bubble-in {
   from {

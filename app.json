@@ -2,6 +2,7 @@
   "pages": [
     "pages/home/index",
     "pages/library/index",
+    "pages/recognize/index",
     "pages/exercise/index",
     "pages/plans/index",
     "pages/plandetail/index",
