@@ -101,7 +101,7 @@ pages/<page>/index.wxss     页面专属样式，按需 @import 上面的片段
 
 ## 健身搭子（utils/buddy + pages/buddy）
 
-首页右下角固定一张 432×576 的人物图（右下角贴边，不留白边；点一下只冒气泡，人物不动），点一下在上方冒一句台词，四秒后自动收起。人物和台词由后台
+首页右下角放一张人物立绘（原始 484×646rpx，右下角贴边、不留白边；点一下只冒气泡，人物不动），点一下在左侧冒一句台词，8 秒后自动收起。人物和台词由后台
 「健身搭子」维护（`/api/v1/buddies`，只下发启用的），用户可以挑一个收藏，入口在账户页。
 
 - 本地只用一个 key：`wx.setStorageSync("buddy", { id, list, at })`。`id` 是挑中的那个，`list` 是
@@ -111,5 +111,9 @@ pages/<page>/index.wxss     页面专属样式，按需 @import 上面的片段
 - 后台删掉或停用某个搭子后，本地存的 id 会悬空，`utils/buddy.js` 的 `pick()` 自动退回第一个，
   不需要用户手动改。
 - 图片同样只存相对路径，渲染前过 `utils/image.js` 的 `img()` 拼 CDN 前缀。
-- 气泡是 `.bubble` 绝对定位在 `.buddy` 上方，`z-index: 3`；首页 `.page` 多留了 640rpx 底部内边距，
-  最后一张卡片才能滚到搭子上方而不被挡住。
+- 人物尺寸随屏高自适应：`fitBuddy()`（onReady / onShow / onResize 时量）算出最后一张卡片底边到
+  屏底还剩多少，按比例缩放 `.buddy` 的宽高（`buddyStyle`）并同步调整气泡的 `right` 和 `--tail-top`
+  （`bubbleStyle`，让尾巴仍指在脸颊上）。屏太矮、缩到 `BUDDY_MIN`（0.55）还放不下时（平板、折叠屏、
+  横屏、电脑窗口）给 `.buddy` 加 `.flow`：回到文档流排在卡片下面，页面变高可滚动，人物永远完整露出、
+  不会被卡片压住。气泡是 `.bubble` 绝对定位在 `.buddy` 里（以人物为参照），所以 `.flow` 用
+  `position: relative` 而不是 `static`。

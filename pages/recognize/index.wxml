@@ -1,5 +1,5 @@
 <view class="page">
-  <view class="hero">
+  <view wx:if="{{ stage !== 'result' }}" class="hero">
     <view class="hero-title">拍一下，就懂怎么用</view>
     <view class="hero-sub">对着器械拍一张，看看它叫什么、怎么调、怎么练。</view>
     <view wx:if="{{ quotaText }}" class="quota {{ quota.Remaining === 0 ? 'empty' : '' }}">
@@ -8,7 +8,7 @@
   </view>
 
   <view wx:if="{{ stage === 'idle' }}" class="shot" bindtap="shoot">
-    <view class="shot-icon">◉</view>
+    <view class="shot-icon"></view>
     <view class="shot-title">拍照 / 从相册选</view>
     <view class="shot-sub">尽量拍全器材，光线足一点更准</view>
   </view>
@@ -97,11 +97,18 @@
     </view>
   </view>
 
-  <view wx:if="{{ image && stage !== 'result' }}" class="preview">
-    <image class="preview-img" src="{{ image }}" mode="aspectFill" />
+  <!-- 照片按原图比例展示，点开是系统大图，可双指放大 -->
+  <view wx:if="{{ image && stage !== 'result' }}" class="hero-shot" bindtap="previewImage">
+    <image class="hero-img" src="{{ image }}" mode="widthFix" />
+    <view wx:if="{{ stage === 'loading' }}" class="shot-scrim">
+      <view class="spinner"></view>
+      <view class="scrim-title">正在识别</view>
+      <view class="scrim-sub">通常需要 3-5 秒，先别退出</view>
+    </view>
+    <view wx:else class="hero-pill">点击看大图</view>
   </view>
 
-  <view wx:if="{{ stage === 'loading' }}" class="loading">
+  <view wx:if="{{ stage === 'loading' && !image }}" class="loading">
     <view class="spinner"></view>
     <view class="loading-title">正在识别</view>
     <view class="loading-sub">通常需要 3-5 秒，先别退出</view>
@@ -113,31 +120,41 @@
   </view>
 
   <block wx:if="{{ stage === 'result' && result }}">
-    <image wx:if="{{ image }}" class="result-img" src="{{ image }}" mode="aspectFill" />
+    <view wx:if="{{ image }}" class="hero-shot" bindtap="previewImage">
+      <image class="hero-img" src="{{ image }}" mode="widthFix" />
+      <view class="hero-pill">点击看大图</view>
+    </view>
 
-    <view class="card">
+    <view class="intro">
       <view class="r-head">
         <view class="r-name">{{ result.Name }}</view>
-        <view wx:if="{{ historyId }}" class="r-rename" bindtap="renameResult">改名</view>
+        <view wx:if="{{ historyId }}" class="r-rename" catchtap="renameResult">改名</view>
       </view>
       <view class="r-tags">
-        <view class="tag">{{ result.Category }}</view>
-        <view class="tag">可信度 {{ confidence }}%</view>
+        <view wx:if="{{ result.Category }}" class="tag dark">{{ result.Category }}</view>
+        <view class="tag conf {{ confClass }}">可信度 {{ confidence }}%</view>
       </view>
       <view wx:if="{{ aliases }}" class="alias">又叫 {{ aliases }}</view>
-      <view class="summary">{{ result.Summary }}</view>
+    </view>
+
+    <view wx:if="{{ result.Summary || result.Muscles.length }}" class="lede">
+      <text wx:if="{{ result.Summary }}" class="lede-text">{{ result.Summary }}</text>
       <view wx:if="{{ result.Muscles.length }}" class="chips">
         <view wx:for="{{ result.Muscles }}" wx:key="*this" class="chip">{{ item }}</view>
       </view>
     </view>
 
     <view wx:if="{{ lowConfidence }}" class="notice">
-      <view>不太确定具体是哪种器材，换个角度再拍一张会更准。</view>
+      <view class="notice-title">不太确定具体是哪种器材</view>
+      <view class="notice-sub">换个角度、把器材拍全再试一张会更准。</view>
       <view wx:if="{{ altText }}" class="notice-sub">也可能是：{{ altText }}</view>
     </view>
 
-    <view wx:if="{{ exercises.length }}" class="block">
-      <view class="block-label">这台器械能练</view>
+    <view wx:if="{{ exercises.length }}" class="sec">
+      <view class="sec-head">
+        <view class="sec-title">这台器械能练</view>
+        <view class="sec-hint">{{ exercises.length }} 个动作</view>
+      </view>
       <view class="ex-list">
         <view
           wx:for="{{ exercises }}"
@@ -163,29 +180,52 @@
       </view>
     </view>
 
-    <view wx:if="{{ steps.length }}" class="block">
-      <view class="block-label">使用步骤</view>
+    <view wx:if="{{ steps.length }}" class="sec">
+      <view class="sec-head">
+        <view class="sec-title">使用步骤</view>
+        <view class="sec-hint">照着调</view>
+      </view>
       <view wx:for="{{ steps }}" wx:key="n" class="step">
-        <view class="step-no">{{ item.n }}</view>
+        <view class="step-rail">
+          <view class="step-no">{{ item.n }}</view>
+          <view wx:if="{{ index !== steps.length - 1 }}" class="step-line"></view>
+        </view>
         <view class="step-text">{{ item.t }}</view>
       </view>
     </view>
 
-    <view wx:if="{{ tips.length }}" class="block">
-      <view class="block-label">发力与安全</view>
-      <view wx:for="{{ tips }}" wx:key="n" class="point">{{ item.t }}</view>
+    <view wx:if="{{ tips.length }}" class="sec">
+      <view class="sec-head">
+        <view class="sec-title">发力与安全</view>
+      </view>
+      <view class="notes good">
+        <view wx:for="{{ tips }}" wx:key="n" class="note-row">
+          <text class="note-mark">✓</text>
+          <text class="note-text">{{ item.t }}</text>
+        </view>
+      </view>
     </view>
 
-    <view wx:if="{{ mistakes.length }}" class="block">
-      <view class="block-label">常见错误</view>
-      <view wx:for="{{ mistakes }}" wx:key="n" class="point mistake">{{ item.t }}</view>
+    <view wx:if="{{ mistakes.length }}" class="sec">
+      <view class="sec-head">
+        <view class="sec-title">常见错误</view>
+      </view>
+      <view class="notes bad">
+        <view wx:for="{{ mistakes }}" wx:key="n" class="note-row">
+          <text class="note-mark">✕</text>
+          <text class="note-text">{{ item.t }}</text>
+        </view>
+      </view>
     </view>
 
-    <button class="btn" bindtap="shoot">再拍一张</button>
-    <button wx:if="{{ canUpgrade }}" class="btn ghost" bindtap="upgrade">
-      {{ upgradeText }}
-    </button>
-    <view wx:if="{{ history.length }}" class="link" bindtap="toHistory">查看最近识别</view>
-    <view class="foot">结果由豆包视觉模型生成，仅供参考；器械有损坏请先问教练。</view>
+    <view class="actions">
+      <button class="btn" bindtap="shoot">再拍一张</button>
+      <view wx:if="{{ quotaText }}" class="quota-line">{{ quotaText }}</view>
+      <button wx:if="{{ canUpgrade }}" class="btn ghost" bindtap="upgrade">
+        {{ upgradeText }}
+      </button>
+      <view wx:if="{{ history.length }}" class="link" bindtap="toHistory">查看最近识别</view>
+      <view class="foot">结果由豆包视觉模型生成，仅供参考；器械有损坏请先问教练。</view>
+    </view>
   </block>
 </view>

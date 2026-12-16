@@ -35,6 +35,22 @@ function onHome() {
   return !top || top.route === "pages/home/index";
 }
 
+// 右下角的搭子：原始 484×646rpx。以前是死尺寸贴在屏底，只有够高的屏才放得下，
+// 一旦屏相对宽（16:9 / 18:9 老机型，或者平板、折叠屏、横屏窗口）卡片底边就会压到人物头上。
+// 现在按「最后一张卡片底边到屏底还剩多少」等比缩放；实在缩不下（< BUDDY_MIN）就退回文档流
+// 排在卡片下面，页面可以滚，人物始终是完整的。
+const BUDDY_W = 484;
+const BUDDY_H = 646;
+const BUDDY_MIN = 0.55;
+const BUDDY_GAP = 12; // 头顶离最后一张卡片底边至少留的空隙
+
+// 气泡位置都是 1:1 时的设计值（见 index.wxss 里 .bubble 的注释）：人物按 s 缩小时，
+// 脸也往右下角收，气泡和尾巴要跟着按同一比例挪，尾巴尖才还指在脸颊上。
+const BUBBLE_FACE = 316; // 脸左沿到屏幕右边缘的距离（750 - 434）
+const BUBBLE_TAIL = 14; // 尾巴尖比气泡右边界多探出去的长度
+const FACE_MID = 82; // 脸颊中线到人物顶边的距离（气泡顶 8 + 尾巴中线 60 + 半高 14）
+const TAIL_HALF = 14; // 尾巴三角的半高
+
 Page({
   data: {
     entries: HOME_ENTRIES.filter((e) => e.on),
@@ -43,6 +59,10 @@ Page({
     // 右下角的健身搭子，以及点击后冒出来的那句台词（空 = 不显示气泡）
     buddy: null,
     line: "",
+    // 搭子按剩余高度缩放 / 顺排后的状态与内联样式；空样式 = 直接用样式表里的 1:1 尺寸
+    buddyFlow: false,
+    buddyStyle: "",
+    bubbleStyle: "",
     // 还没有计划的人：弹窗里直接列推荐模板，选中一套再启用
     templates: [],
     picked: -1,
@@ -51,9 +71,64 @@ Page({
   async onShow() {
     // 先走引导（还没有计划的人），再弹鼓励语：两层遮罩叠在一起没法操作
     if (wx.getStorageSync("token")) await this.inspect().catch(report);
+    // 从二级页回来时窗口尺寸可能变了（旋转 / 拖窗口），按当前尺寸重算一次
+    this.fitBuddy();
     // 搭子先画出来（本地有缓存就是同步的），再轮到鼓励弹窗
     await this.showBuddy();
     await this.encourage();
+  },
+  // 首帧渲染完量一次；旋转屏幕、平板/电脑上拖窗口大小时（onResize）也要重算
+  onReady() {
+    this.fitBuddy();
+  },
+  onResize() {
+    this.fitBuddy();
+  },
+  // 卡片高度随字体、机型有出入，所以不写死阈值：量出最后一张卡片的实际底边，
+  // 看屏底还剩多少给搭子。放得下就保持原尺寸贴底；放不下就等比缩小到刚好放下；
+  // 缩到 BUDDY_MIN 还放不下（平板、折叠屏、横屏这种超宽窗口）就顺排到卡片下面让页面能滚。
+  fitBuddy() {
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    if (!info || !info.windowWidth || !info.windowHeight) return;
+    this.createSelectorQuery()
+      .selectAll(".card")
+      .boundingClientRect()
+      .selectViewport()
+      .scrollOffset()
+      .exec((res) => {
+        const cards = res && res[0];
+        if (!cards || !cards.length) return;
+        const scrollTop = (res[1] && res[1].scrollTop) || 0;
+        const bottom = cards[cards.length - 1].bottom + scrollTop;
+        const k = info.windowWidth / 750;
+        const avail = info.windowHeight - bottom - BUDDY_GAP * k;
+        const fit = Math.min(1, avail / (BUDDY_H * k));
+        const flow = fit < BUDDY_MIN;
+        const s = flow ? BUDDY_MIN : fit;
+        const next = {
+          buddyFlow: flow,
+          buddyStyle:
+            s >= 1
+              ? ""
+              : "width:" + Math.round(BUDDY_W * s) + "rpx;height:" + Math.round(BUDDY_H * s) + "rpx;",
+          bubbleStyle:
+            s >= 1
+              ? ""
+              : "right:" +
+                Math.round(BUBBLE_FACE * s + BUBBLE_TAIL) +
+                "rpx;--tail-top:" +
+                Math.round(FACE_MID * s - 8 - TAIL_HALF) +
+                "rpx;",
+        };
+        const cur = this.data;
+        if (
+          next.buddyFlow !== cur.buddyFlow ||
+          next.buddyStyle !== cur.buddyStyle ||
+          next.bubbleStyle !== cur.bubbleStyle
+        ) {
+          this.setData(next);
+        }
+      });
   },
   // 右下角的健身搭子：本地缓存里挑中的那个优先，没挑过就用列表第一个。
   // 这里的失败一律吞掉——搭子只是装饰，不该因为接口挂了在首页弹错误。

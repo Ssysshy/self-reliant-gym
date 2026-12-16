@@ -3,6 +3,7 @@
   padding: 40rpx 40rpx 80rpx;
 }
 
+/* —— 入口区：标题、额度、拍照按钮 —— */
 .hero {
   padding: 8rpx 0 4rpx;
 }
@@ -34,15 +35,20 @@
 /* 空状态就是那个大按钮：整块虚线区域可点，比小按钮好按 */
 .shot {
   margin-top: 30rpx;
-  padding: 70rpx 24rpx;
+  padding: 62rpx 24rpx 70rpx;
   border: 2rpx dashed #d8d8d4;
   border-radius: 28rpx;
   text-align: center;
 }
+/* 相机图标用内联 SVG，比字符符号干净；data URI 才能在小程序里当背景图用 */
 .shot-icon {
-  font-size: 66rpx;
-  line-height: 1;
-  color: #191919;
+  width: 76rpx;
+  height: 76rpx;
+  margin: 0 auto;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23191919' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='14' width='36' height='27' rx='5'/%3E%3Cpath d='M17.5 14l2.2-4.5h8.6L30.5 14'/%3E%3Ccircle cx='24' cy='27.5' r='7.5'/%3E%3Ccircle cx='36' cy='20.5' r='1.4' fill='%23191919' stroke='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
 }
 .shot-title {
   margin-top: 22rpx;
@@ -55,26 +61,64 @@
   font-size: 24rpx;
 }
 
-.preview {
+/* —— 照片：widthFix 恒按原图比例（不受固定高度裁切），点开系统大图 —— */
+/* 只限一道高度：竖图不至于把标题挤出首屏，超出部分裁掉，点大图看全 */
+.hero-shot {
+  position: relative;
   margin-top: 26rpx;
-  border-radius: 24rpx;
+  max-height: 960rpx;
+  border-radius: 28rpx;
   overflow: hidden;
-  background: #f6f6f4;
+  background: #f2f2ef;
+  box-shadow: 0 12rpx 36rpx rgba(25, 25, 25, 0.08);
 }
-.preview-img {
+.hero-img {
   display: block;
   width: 100%;
-  height: 380rpx;
+}
+.hero-pill {
+  position: absolute;
+  right: 18rpx;
+  bottom: 18rpx;
+  padding: 9rpx 20rpx;
+  border-radius: 999rpx;
+  background: rgba(20, 20, 20, 0.52);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 21rpx;
+  line-height: 1.3;
+}
+/* 识别中：照片上盖一层暗色蒙版，进度感直接落在图上 */
+.shot-scrim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 20, 20, 0.5);
+}
+.shot-scrim .spinner {
+  border-color: rgba(255, 255, 255, 0.28);
+  border-top-color: #fff;
+}
+.scrim-title {
+  margin-top: 22rpx;
+  color: #fff;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.scrim-sub {
+  margin-top: 8rpx;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 23rpx;
 }
 
-.loading {
-  padding: 44rpx 0 12rpx;
-  text-align: center;
-}
 .spinner {
   width: 44rpx;
   height: 44rpx;
-  margin: 0 auto;
   border: 4rpx solid #eee;
   border-top-color: #191919;
   border-radius: 50%;
@@ -84,6 +128,13 @@
   to {
     transform: rotate(360deg);
   }
+}
+.loading {
+  padding: 44rpx 0 12rpx;
+  text-align: center;
+}
+.loading .spinner {
+  margin: 0 auto;
 }
 .loading-title {
   margin-top: 20rpx;
@@ -108,22 +159,13 @@
   font-size: 27rpx;
   line-height: 1.6;
 }
-
-.card {
-  margin-top: 30rpx;
-  padding: 30rpx;
-  border: 2rpx solid #e4e4e1;
-  border-radius: 24rpx;
-  background: #fff;
+.error .btn {
+  margin-top: 24rpx;
 }
-/* 结果页留一张缩略图，用户能对照是不是自己拍的那台 */
-.result-img {
-  display: block;
-  width: 100%;
-  height: 320rpx;
-  margin-top: 26rpx;
-  border-radius: 24rpx;
-  background: #f6f6f4;
+
+/* —— 识别结果：标题区 —— */
+.intro {
+  margin-top: 34rpx;
 }
 .r-head {
   display: flex;
@@ -132,65 +174,145 @@
 }
 .r-name {
   flex: 1;
-  font-size: 42rpx;
+  font-size: 46rpx;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.32;
 }
-/* 改名是低频操作，做成弱化的文字按钮，不跟「再拍一张」抢注意力 */
+/* 改名是低频操作，做成弱化的浅底胶囊，不跟「再拍一张」抢注意力 */
 .r-rename {
   flex: none;
-  margin-top: 10rpx;
-  padding: 4rpx 0;
-  color: #666;
-  font-size: 24rpx;
-  border-bottom: 1rpx solid #ccc;
+  margin-top: 8rpx;
+  padding: 9rpx 22rpx;
+  border-radius: 999rpx;
+  background: #f4f4f2;
+  color: #555;
+  font-size: 23rpx;
+  line-height: 1.3;
 }
 .r-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
-  margin-top: 16rpx;
+  margin-top: 18rpx;
 }
 .tag {
   display: inline-flex;
   align-items: center;
-  height: 40rpx;
-  padding: 0 16rpx;
+  height: 42rpx;
+  padding: 0 18rpx;
   border-radius: 10rpx;
   background: #f4f4f2;
   color: #8c8c88;
   font-size: 23rpx;
   line-height: 1;
 }
+.tag.dark {
+  background: #191919;
+  color: #fff;
+}
+/* 可信度按档位给一点点色：正常偏灰绿、中等偏暖、偏低偏红，不做进度条抢戏 */
+.tag.conf.ok {
+  background: #eef2ee;
+  color: #4f6f55;
+}
+.tag.conf.mid {
+  background: #fbf3e2;
+  color: #8a6a2f;
+}
+.tag.conf.low {
+  background: #fbf0ef;
+  color: #a5564f;
+}
 .alias {
   margin-top: 14rpx;
   color: #999;
   font-size: 24rpx;
 }
-.summary {
-  margin-top: 18rpx;
-  color: #333;
+
+/* 简介单独放浅灰卡片，和下面的分节拉开层次 */
+.lede {
+  margin-top: 26rpx;
+  padding: 28rpx 30rpx;
+  border-radius: 24rpx;
+  background: #f7f7f4;
+}
+.lede-text {
+  display: block;
+  color: #2f2f2f;
   font-size: 29rpx;
-  line-height: 1.7;
+  line-height: 1.75;
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
-  margin-top: 20rpx;
+  gap: 10rpx;
+  margin-top: 22rpx;
 }
-.chip {
-  padding: 6rpx 18rpx;
+.lede .chip {
+  padding: 7rpx 18rpx;
+  border: 1rpx solid #e5e5e1;
   border-radius: 999rpx;
+  background: #fff;
+  color: #3f3f3f;
+  font-size: 22rpx;
+}
+
+/* 低置信度提示：暖黄底，不抢正文 */
+.notice {
+  margin-top: 22rpx;
+  padding: 24rpx 26rpx;
+  border-radius: 20rpx;
+  background: #fbf7ec;
+}
+.notice-title {
+  color: #8a6a2f;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+.notice-sub {
+  margin-top: 8rpx;
+  color: #a1844f;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+
+/* —— 分节通用：左侧小黑条 + 右侧轻提示 —— */
+.sec {
+  margin-top: 46rpx;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+.sec-title {
+  position: relative;
+  padding-left: 20rpx;
+  color: #191919;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+.sec-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 6rpx;
+  height: 20rpx;
+  margin-top: -10rpx;
+  border-radius: 3rpx;
   background: #191919;
-  color: #fff;
+}
+.sec-hint {
+  color: #b3b3ae;
   font-size: 22rpx;
 }
 
 /* 「这台器械能练」：库内动作实心点、可点进详情；模型补充空心点并带「补充」标签 */
 .ex-list {
   border: 2rpx solid #e4e4e1;
-  border-radius: 20rpx;
+  border-radius: 22rpx;
   overflow: hidden;
   background: #fff;
 }
@@ -198,7 +320,7 @@
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
-  padding: 22rpx 24rpx;
+  padding: 24rpx 26rpx;
   border-bottom: 1rpx solid #f0f0ee;
 }
 .ex-row:last-child {
@@ -208,7 +330,7 @@
   flex: none;
   width: 14rpx;
   height: 14rpx;
-  margin-top: 12rpx;
+  margin-top: 13rpx;
   border-radius: 50%;
   background: #191919;
 }
@@ -227,7 +349,7 @@
 }
 .ex-name {
   color: #191919;
-  font-size: 29rpx;
+  font-size: 30rpx;
   font-weight: 500;
 }
 .ex-tag {
@@ -263,36 +385,17 @@
   line-height: 1.6;
 }
 
-/* 低置信度提示：暖黄底，不抢正文 */
-.notice {
-  margin-top: 20rpx;
-  padding: 22rpx 24rpx;
-  border-radius: 18rpx;
-  background: #fbf7ec;
-  color: #8a6a2f;
-  font-size: 25rpx;
-  line-height: 1.6;
-}
-.notice-sub {
-  margin-top: 8rpx;
-  color: #a1844f;
-  font-size: 24rpx;
-}
-
-.block {
-  margin-top: 34rpx;
-}
-.block-label {
-  color: #999;
-  font-size: 24rpx;
-  margin-bottom: 12rpx;
-}
-
-/* 步骤用序号圆点，比纯文字更像「照着做」 */
+/* 步骤：序号 + 竖线连成时间轴，比一颗颗孤立圆点更像「照着做」 */
 .step {
   display: flex;
-  gap: 16rpx;
-  margin-bottom: 14rpx;
+  gap: 20rpx;
+}
+.step-rail {
+  flex: none;
+  width: 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 .step-no {
   flex: none;
@@ -301,38 +404,79 @@
   border-radius: 50%;
   background: #191919;
   color: #fff;
-  font-size: 22rpx;
+  font-size: 21rpx;
   line-height: 40rpx;
   text-align: center;
 }
+.step-line {
+  flex: 1;
+  width: 2rpx;
+  min-height: 16rpx;
+  margin: 8rpx 0;
+  background: #e9e9e5;
+}
 .step-text {
   flex: 1;
-  padding-top: 2rpx;
+  padding: 5rpx 0 30rpx;
   color: #333;
   font-size: 29rpx;
-  line-height: 1.6;
+  line-height: 1.66;
+}
+.step:last-child .step-text {
+  padding-bottom: 0;
 }
 
-.point {
-  position: relative;
-  padding-left: 26rpx;
-  margin-bottom: 10rpx;
+/* 发力 / 错误：两张极浅底的卡片，✓ ✕ 做区分，不用重色块 */
+.notes {
+  padding: 10rpx 0;
+  border-radius: 22rpx;
+}
+.notes.good {
+  background: #f5f8f4;
+}
+.notes.bad {
+  background: #fdf5f4;
+}
+.note-row {
+  display: flex;
+  gap: 14rpx;
+  padding: 14rpx 24rpx;
+}
+.note-mark {
+  flex: none;
+  width: 26rpx;
+  text-align: center;
+  font-size: 24rpx;
+  line-height: 1.9;
+}
+.notes.good .note-mark {
+  color: #5d8264;
+}
+.notes.bad .note-mark {
+  color: #b4736c;
+}
+.note-text {
+  flex: 1;
   color: #333;
   font-size: 28rpx;
-  line-height: 1.65;
+  line-height: 1.7;
 }
-.point::before {
-  content: "";
-  position: absolute;
-  left: 6rpx;
-  top: 16rpx;
-  width: 8rpx;
-  height: 8rpx;
-  border-radius: 50%;
-  background: #c8c8c4;
+
+/* —— 底部操作 —— */
+.actions {
+  margin-top: 48rpx;
 }
-.point.mistake::before {
-  background: #d9a3a3;
+.actions .btn {
+  margin-top: 0;
+}
+.actions .btn.ghost {
+  margin-top: 18rpx;
+}
+.quota-line {
+  margin-top: 18rpx;
+  text-align: center;
+  color: #999;
+  font-size: 23rpx;
 }
 
 .btn {
@@ -366,7 +510,14 @@
   font-size: 26rpx;
 }
 
-/* 最近识别：一次只展开一条，展开后直接看步骤，不用再跳页 */
+.foot {
+  margin-top: 28rpx;
+  color: #aaa;
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+
+/* —— 最近识别（内联展开，不跳页） —— */
 .history {
   margin-top: 44rpx;
 }
@@ -425,6 +576,13 @@
   font-size: 27rpx;
   line-height: 1.7;
 }
+.chip {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: #191919;
+  color: #fff;
+  font-size: 22rpx;
+}
 .h-step {
   display: flex;
   gap: 8rpx;
@@ -457,8 +615,37 @@
   color: #999;
   font-size: 22rpx;
 }
+.block {
+  margin-top: 34rpx;
+}
+.block-label {
+  color: #999;
+  font-size: 24rpx;
+  margin-bottom: 12rpx;
+}
 .block.tight {
   margin-top: 22rpx;
+}
+.point {
+  position: relative;
+  padding-left: 26rpx;
+  margin-bottom: 10rpx;
+  color: #333;
+  font-size: 28rpx;
+  line-height: 1.65;
+}
+.point::before {
+  content: "";
+  position: absolute;
+  left: 6rpx;
+  top: 16rpx;
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: #c8c8c4;
+}
+.point.mistake::before {
+  background: #d9a3a3;
 }
 .h-actions {
   margin-top: 20rpx;
@@ -470,11 +657,4 @@
   border-radius: 999rpx;
   color: #555;
   font-size: 24rpx;
-}
-
-.foot {
-  margin-top: 28rpx;
-  color: #aaa;
-  font-size: 22rpx;
-  line-height: 1.6;
 }

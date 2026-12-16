@@ -15,12 +15,19 @@
     </view>
     <text class="arrow">›</text>
   </view>
-  <!-- 健身搭子：钉在屏幕右下角，点一下只在上方冒台词，人物本身不动。
-       气泡放在 .buddy 里（绝对定位跟着人物走），从人物左侧的空白里往右伸，
-       不压入口卡片；.buddy 给了 z-index: 0，卡片抬到 1，小屏上人物顶到卡也只会藏到卡后面 -->
-  <view wx:if="{{ buddy }}" class="buddy" bindtap="talk">
+  <!-- 健身搭子：钉在右下角，点一下只在上方冒台词，人物本身不动。
+       气泡放在 .buddy 里（绝对定位跟着人物走），从人物左侧的空白里往右伸，不压入口卡片。
+       它的尺寸和气泡偏移由 fitBuddy() 按屏高算（buddyStyle / bubbleStyle）：
+       屏够高就原尺寸贴底，屏偏宽就等比缩小，缩不下时加 .flow 顺排到卡片下面。
+       .buddy 给了 z-index: 0，卡片抬到 1；顺排时两者本来就不重叠，这个层级只是兜底 -->
+  <view
+    wx:if="{{ buddy }}"
+    class="buddy {{ buddyFlow ? 'flow' : '' }}"
+    style="{{ buddyStyle }}"
+    bindtap="talk"
+  >
     <image class="buddy-img" src="{{ buddy.ImageURL }}" mode="aspectFill" />
-    <view wx:if="{{ line }}" class="bubble">{{ line }}</view>
+    <view wx:if="{{ line }}" class="bubble" style="{{ bubbleStyle }}">{{ line }}</view>
   </view>
 </view>
 <view wx:if="{{ stage }}" class="mask">

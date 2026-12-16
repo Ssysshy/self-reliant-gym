@@ -53,6 +53,7 @@ Page({
     tips: [],
     mistakes: [],
     confidence: 0,
+    confClass: "",
     aliases: "",
     altText: "",
     lowConfidence: false,
@@ -131,6 +132,12 @@ Page({
       wx.pageScrollTo({ selector: ".history", duration: 200 });
     });
   },
+  // 结果图和预览图都点了看大图：系统预览能双指放大，比页面上裁过的缩略图有用
+  previewImage() {
+    const url = this.data.image;
+    if (!url) return;
+    wx.previewImage({ current: url, urls: [url] });
+  },
   async shoot() {
     if (this.data.stage === "loading") return;
     // 次数用完就别再让用户白传一次图，服务端仍然会兜底
@@ -179,6 +186,8 @@ Page({
         tips: (result.Tips || []).map((t, i) => ({ n: i, t })),
         mistakes: (result.Mistakes || []).map((t, i) => ({ n: i, t })),
         confidence: Math.round(confidence * 100),
+        // 可信度分三档上色，低置信度同时会出下面的提示卡
+        confClass: confidence >= 0.75 ? "ok" : confidence >= 0.5 ? "mid" : "low",
         aliases: (result.Aliases || []).join(" / "),
         altText: (result.Alternatives || []).join(" / "),
         lowConfidence: confidence < 0.5,
