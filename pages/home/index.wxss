@@ -379,6 +379,28 @@
   background: #3a3a38;
 }
 
+/* 首页：推荐训练弹窗。壳子（遮罩 / 白卡 / 主按钮）直接复用上面鼓励弹窗的 .enc-*，
+   这里只写中间文案：浅灰问号点题，问句当标题，「看看推荐的训练计划跟着练吧」做说明。 */
+.rec-mark {
+  height: 56rpx;
+  font-size: 104rpx;
+  line-height: 0.72;
+  color: #e4e4e1;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.rec-title {
+  font-size: 42rpx;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  margin: 8rpx 0 14rpx;
+}
+.rec-sub {
+  color: #777;
+  font-size: 30rpx;
+  line-height: 1.66;
+}
+
 @keyframes enc-fade {
   from {
     opacity: 0;

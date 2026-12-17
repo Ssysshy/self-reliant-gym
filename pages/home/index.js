@@ -56,6 +56,8 @@ Page({
     entries: HOME_ENTRIES.filter((e) => e.on),
     stage: "",
     encourage: null,
+    // 还没有计划的人：关掉鼓励语后（或没有鼓励语时）弹这张建议卡，引导去训练计划页
+    recommend: false,
     // 右下角的健身搭子，以及点击后冒出来的那句台词（空 = 不显示气泡）
     buddy: null,
     line: "",
@@ -63,19 +65,21 @@ Page({
     buddyFlow: false,
     buddyStyle: "",
     bubbleStyle: "",
-    // 还没有计划的人：弹窗里直接列推荐模板，选中一套再启用
+    // 还没有计划的人点「训练计划」入口时：弹窗里直接列推荐模板，选中一套再启用
     templates: [],
     picked: -1,
     saving: false,
   },
   async onShow() {
-    // 先走引导（还没有计划的人），再弹鼓励语：两层遮罩叠在一起没法操作
+    // 先确认有没有计划（推荐弹窗只给一个计划都没有的人弹）；游客本地没有计划，直接按没有处理
     if (wx.getStorageSync("token")) await this.inspect().catch(report);
+    else this.noPlan = true;
     // 从二级页回来时窗口尺寸可能变了（旋转 / 拖窗口），按当前尺寸重算一次
     this.fitBuddy();
     // 搭子先画出来（本地有缓存就是同步的），再轮到鼓励弹窗
     await this.showBuddy();
-    await this.encourage();
+    // 有鼓励语就把鼓励语弹在最上面，关掉后由 closeEncourage() 接推荐弹窗；没有鼓励语就直接弹推荐
+    if (!(await this.encourage())) this.recommend();
   },
   // 首帧渲染完量一次；旋转屏幕、平板/电脑上拖窗口大小时（onResize）也要重算
   onReady() {
@@ -175,10 +179,11 @@ Page({
   },
   // 鼓励弹窗：取后台今天的这一条，次数与日期落在本地。
   // 同一次停留只尝试一次 —— 从二级页返回首页也会触发 onShow，不该把两次额度连着用掉。
+  // 返回是否真的弹出来了：没弹时由 onShow 直接接推荐弹窗。
   async encourage() {
-    if (this.encouraging || this.encouraged) return;
-    // 新手引导正占着屏、或已经跳去别的页面，先不弹；关掉引导后由 close() 补一次
-    if (this.data.stage || !onHome()) return;
+    if (this.encouraging || this.encouraged) return false;
+    // 模板弹层正占着屏、或已经跳去别的页面，先不弹；关掉弹层后由 close() 补一次
+    if (this.data.stage || !onHome()) return false;
     this.encouraging = true;
     try {
       const date = today();
@@ -187,7 +192,7 @@ Page({
       const used = sameDay ? Number(mark.count) || 0 : 0;
       if (used >= ENCOURAGE_TIMES) {
         this.encouraged = true;
-        return;
+        return false;
       }
       // 每次都问一次接口：运营可能在当天手动换了「今日推送」，缓存只当断网时的兜底
       let card = sameDay ? mark.card : null;
@@ -195,43 +200,74 @@ Page({
         card = (await request("/encouragements/today")) || null;
       } catch (e) {
         // 断网：当天有缓存就继续用，没有就下次进入再试（这一趟不记次数）
-        if (!card) return;
+        if (!card) return false;
       }
       if (!card || !card.Text) {
         // 后台一条都没配（或全停用），今天不用再问了
         this.encouraged = true;
-        return;
+        return false;
       }
+      // 请求回来时用户可能已经点开模板弹层或跳走了：别叠遮罩，这次也不记次数
+      if (this.data.stage || !onHome()) return false;
       // 先记次数再展示：展示后被强杀，下次进入也不会把这次额度省掉
       wx.setStorageSync(ENCOURAGE_KEY, { date, count: used + 1, card });
       this.encouraged = true;
       this.setData({ encourage: card });
+      return true;
     } catch (e) {
       // 意外错误同样不记次数，下次进入首页再试
+      return false;
     } finally {
       this.encouraging = false;
     }
   },
   closeEncourage() {
     this.setData({ encourage: null });
+    // 关掉鼓励语后再弹推荐训练；已有计划或这次停留已经弹过会自动跳过
+    this.recommend();
+  },
+  // 推荐训练弹窗：只对还没有计划的人弹，同一次停留只弹一次。
+  // 鼓励语或模板弹层正在屏上时先等着（鼓励语关掉后 closeEncourage 会再调一次），不叠两层遮罩。
+  recommend() {
+    if (this.recommended || !this.noPlan) return;
+    if (this.encouraging || this.data.encourage || this.data.stage || !onHome()) return;
+    this.recommended = true;
+    this.setData({ recommend: true });
+  },
+  closeRecommend() {
+    this.setData({ recommend: false });
+  },
+  // 推荐弹窗的主按钮：去训练计划页。游客和点首页「训练计划」入口一样，点了才静默登录。
+  async goPlans() {
+    if (this.going) return;
+    this.going = true;
+    try {
+      if (!wx.getStorageSync("token")) await login();
+      this.setData({ recommend: false });
+      wx.navigateTo({ url: "/pages/plans/index" });
+    } catch (e) {
+      report(e);
+    } finally {
+      this.going = false;
+    }
   },
   // 卡片自己吞掉点击，避免点文案时穿透到遮罩把弹窗关掉
   noop() {},
+  // 进首页先确认账号有没有计划：推荐弹窗只给一个计划都没有的人弹
   async inspect() {
-    const u = await request("/me");
+    // 两个接口并发问，少等一个来回
+    const [u, plans] = await Promise.all([request("/me"), request("/plans")]);
     this.user = u;
-    // 已经有计划的人不该被弹窗拦住；一次停留里关掉之后也不再打扰
-    if (this.dismissed || (await this.hasPlan())) return;
-    await this.pick();
+    this.noPlan = plans.length === 0;
   },
-  // 有没有计划不能只看 /me 的 Active：老数据的 Active 是 0 但计划还在（计划页会退回最新一份），
-  // 那种人再建一份会撞上「免费 1 份」的上限，所以 Active 为 0 时再问一次 /plans。
+  // 有没有计划只以 /plans 列表为准：/me 的 Active 可能是过期的（计划已删但 Active 还指着旧 ID，
+  // 线上就有 Active 非 0 却一份计划都没有的老数据；反过来也有 Active=0 但计划还在的），
+  // 只信列表才不会把「一个计划都没有」的人误判成有计划。
   async hasPlan() {
-    if (this.user && this.user.Active) return true;
     const plans = await request("/plans");
     return plans.length > 0;
   },
-  // 没有计划的人：不再先问「小白还是老炮」，也不按一周几练、练哪儿筛选，
+  // 还没有计划的人点「训练计划」入口时：不再先问「小白还是老炮」，也不按一周几练、练哪儿筛选，
   // 直接把后台发布的模板摆出来让人选（点卡片选中，再点按钮启用）。
   async pick() {
     if (this.picking) return;
@@ -312,14 +348,14 @@ Page({
   },
   close() {
     if (this.data.saving) return;
-    this.dismissed = true;
     this.setData({ stage: "" });
-    // 引导关掉后补一次鼓励弹窗：刚才是它占着屏才没弹
-    this.encourage();
+    // 兜底补一次鼓励弹窗：进首页时弹层若正占着屏会跳过，关掉后仍按「鼓励语 → 推荐」的顺序走
+    this.encourage().then((shown) => {
+      if (!shown) this.recommend();
+    });
   },
   // 不想用模板的人从这里自己排一周（原来是「训练老炮」那条自动跳转）
   custom() {
-    this.dismissed = true;
     this.setData({ stage: "" });
     wx.navigateTo({ url: "/pages/custom/index" });
   },
@@ -344,7 +380,6 @@ Page({
         Active: (this.user && this.user.Active) || 0,
       });
       this.operationId = null;
-      this.dismissed = true;
       this.setData({ stage: "", saving: false });
       wx.showToast({ title: "已启用", icon: "none" });
       // 启用后直接进计划页：今天的安排就在那儿，从那儿开练

@@ -265,19 +265,9 @@ Page({
     });
     return true;
   },
+  // PRO 智能生成还没上线：点按钮先只给一句提示，不再走会员拦截 / 进入表单（功能开放后再恢复）
   smart() {
-    if (!this.member) {
-      wx.showModal({
-        title: "智能生成需要 PRO 会员",
-        confirmText: "查看会员",
-        success: (r) => {
-          if (r.confirm) wx.navigateTo({ url: "/pages/member/index" });
-        },
-      });
-      return;
-    }
-    if (this.blocked()) return;
-    this.setData({ smart: true });
+    wx.showToast({ title: "功能敬请期待", icon: "none" });
   },
   cancel() {
     this.setData({ smart: false });

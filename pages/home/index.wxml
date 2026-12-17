@@ -83,3 +83,13 @@
     <view class="enc-btn" hover-class="enc-btn-on" bindtap="closeEncourage">收到</view>
   </view>
 </view>
+<!-- 推荐训练弹窗：还没有计划的人，在鼓励弹窗关掉后（或没有鼓励弹窗时）弹。
+     壳子复用鼓励弹窗的遮罩 / 白卡 / 黑色主按钮，保证两张弹窗切换时观感一致 -->
+<view wx:if="{{ recommend }}" class="enc-mask" bindtap="closeRecommend">
+  <view class="enc-card" catchtap="noop">
+    <view class="rec-mark">?</view>
+    <view class="rec-title">不知道怎么练？</view>
+    <view class="rec-sub">看看推荐的训练计划跟着练吧</view>
+    <view class="enc-btn" hover-class="enc-btn-on" bindtap="goPlans">看看推荐计划</view>
+  </view>
+</view>
